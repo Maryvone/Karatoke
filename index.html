@@ -28,15 +28,21 @@ button:disabled{opacity:.45}
 #bar{display:flex;gap:8px;padding:10px 12px}
 #bar button{flex:1;padding:0 8px}
 nav{display:flex;border-bottom:1px solid var(--line);padding:0 12px}
-nav button{flex:1;background:none;border-radius:0;color:var(--soft);border-bottom:3px solid transparent;padding:0 4px}
+nav button{flex:auto;font-size:15px;background:none;border-radius:0;color:var(--soft);border-bottom:3px solid transparent;padding:0 4px}
 nav button[aria-selected=true]{color:var(--text);border-color:var(--sun)}
 main{max-width:760px;margin:auto;padding:14px 12px 90px}
 form{display:flex;gap:8px;margin:0 0 14px}
 input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
 input::placeholder{color:var(--soft)}
-#singers{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
-#singers button{border-radius:22px;border:1px solid var(--line)}
-#singers button[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+#singers{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+#singers button{border-radius:24px;min-height:48px;padding:0 18px;border:1px solid var(--line)}
+#singers button:first-child{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--text);padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0;font-size:22px}
+dialog p{margin:4px 0 0}
+#sheetClose{width:100%}
+.name button{background:none;color:inherit;padding:0;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .label{color:var(--soft);margin:0}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -48,6 +54,13 @@ li img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none
 .ic{width:44px;padding:0;flex:none;font-size:20px}
 .fav[aria-pressed=true]{color:var(--sun)}
 .msg{color:var(--soft);padding:18px 0;margin:0}
+#styles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+#styles button{border-radius:22px;border:1px solid var(--line)}
+#styles button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+#ideaList li{padding:0}
+#ideaList button{width:100%;background:none;border-radius:0;text-align:left;padding:10px 2px;font-weight:400;display:flex;align-items:center;gap:10px}
+#ideaList button::after{content:"›";color:var(--sun);font-size:24px;line-height:1}
+#back{margin-bottom:8px}
 #toast{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--text);color:var(--ink);padding:13px 16px;border-radius:12px;font-weight:600;z-index:9}
 </style>
 </head>
@@ -62,27 +75,47 @@ li img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none
     <button id="full">Plein écran</button>
   </div>
   <nav role="tablist">
-    <button role="tab" data-tab="search">Chercher</button>
+    <button role="tab" data-tab="search">Chansons</button>
     <button role="tab" data-tab="queue">File</button>
     <button role="tab" data-tab="favs">Favoris</button>
+    <button role="tab" data-tab="people">Chanteurs</button>
   </nav>
 </div>
 <main>
-  <section id="singerBox">
-    <p class="label">Qui chante ?</p>
-    <div id="singers"></div>
-  </section>
   <section id="search">
     <form id="form">
       <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Titre, artiste ou lien YouTube" placeholder="Titre, artiste ou lien YouTube">
       <button class="main">Chercher</button>
     </form>
-    <p id="status" class="msg" role="status">Cherche une chanson, puis touche + pour l’ajouter à la file.</p>
+    <button id="back" hidden>‹ Retour aux idées</button>
+    <p id="status" class="msg" role="status" hidden></p>
     <ul id="results"></ul>
+    <div id="ideas">
+      <p class="label">Ou choisis un style</p>
+      <div id="styles"></div>
+      <ul id="ideaList"></ul>
+    </div>
   </section>
   <section id="queue" hidden><ul id="queueList"></ul></section>
   <section id="favs" hidden><ul id="favList"></ul></section>
+  <section id="people" hidden>
+    <form id="addName">
+      <input maxlength="20" autocomplete="off" aria-label="Prénom" placeholder="Ajouter un prénom">
+      <button class="main">Ajouter</button>
+    </form>
+    <ul id="peopleList"></ul>
+  </section>
 </main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <h2 id="sheetTitle">Qui chante ?</h2>
+  <p id="sheetSong" class="s"></p>
+  <div id="singers"></div>
+  <form id="sheetName">
+    <input maxlength="20" autocomplete="off" aria-label="Nouveau prénom" placeholder="Nouveau prénom">
+    <button class="main">OK</button>
+  </form>
+  <button id="sheetClose">Annuler</button>
+</dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -91,7 +124,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem('karaoke.'
 const save = (k, v) => { try { localStorage.setItem('karaoke.' + k, JSON.stringify(v)) } catch {} };
 
 let queue = load('queue', []), favs = load('favs', []), singers = load('singers', []);
-let singer = '', results = [], current = null, player = null, ready = false, timer = null, tab = 'search';
+let results = [], current = null, player = null, ready = false, timer = null, tab = 'search';
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -130,53 +163,66 @@ function favBtn(song) {
 }
 const songRow = s => row(s, el('div', 's', s.channel), favBtn(s), icon('+', 'Ajouter à la file', () => add(s), 'main'));
 
+function whoBtn(s) {
+  const d = el('div', 's name'), b = el('button', '', s.singer || 'Tout le monde');
+  b.setAttribute('aria-label', 'Changer qui chante : ' + b.textContent);
+  b.onclick = () => askSinger(s, n => { s.singer = n; changed() });
+  d.append(b); return d;
+}
+
 function draw() {
   $('results').replaceChildren(...results.map(songRow));
   $('favList').replaceChildren(...(favs.length ? favs.map(songRow)
     : [el('p', 'msg', 'Pas encore de favori. Touche l’étoile d’une chanson pour la garder ici.')]));
   $('queueList').replaceChildren(...(queue.length ? queue.map((s, i) =>
-    row(s, el('div', 's name', s.singer || 'Tout le monde'),
+    row(s, whoBtn(s),
       icon('↑', 'Monter', () => { if (i) { [queue[i - 1], queue[i]] = [queue[i], queue[i - 1]]; changed() } }),
       icon('✕', 'Retirer de la file', () => { queue.splice(i, 1); changed() })))
-    : [el('p', 'msg', 'La file est vide. Ajoute des chansons depuis Chercher ou Favoris.')]));
+    : [el('p', 'msg', 'La file est vide. Ajoute des chansons depuis Chansons ou Favoris avec le bouton +.')]));
   document.querySelector('[data-tab=queue]').textContent = queue.length ? `File (${queue.length})` : 'File';
   $('next').disabled = !current && !queue.length;
 
-  const chips = ['', ...singers].map(n => {
-    const b = el('button', '', n || 'Tout le monde');
-    b.setAttribute('aria-pressed', n === singer);
-    b.onclick = () => {
-      if (n && n === singer && confirmRemove === n) {
-        singers = singers.filter(x => x !== n); singer = ''; confirmRemove = null; save('singers', singers);
-      } else if (n && n === singer) { confirmRemove = n; toast(`Touche encore ${n} pour l’enlever`) }
-      else { singer = n; confirmRemove = null }
-      draw();
-    };
-    return b;
-  });
-  const plus = el('button', '', '+ Prénom');
-  plus.onclick = addSinger;
-  $('singers').replaceChildren(...chips, plus);
+  $('peopleList').replaceChildren(...(singers.length ? singers.map(n => {
+    const li = el('li');
+    li.append(el('div', 'txt name', n), icon('✕', 'Enlever ' + n, () => {
+      singers = singers.filter(x => x !== n); save('singers', singers); draw();
+    }));
+    return li;
+  }) : [el('p', 'msg', 'Ajoute les prénoms de ceux qui chantent. L’appli te demandera « Qui chante ? » à chaque chanson.')]));
 }
-let confirmRemove = null;
 
-function addSinger() {
-  const f = el('form'), i = el('input'), b = el('button', 'main', 'OK');
-  f.style.margin = 0; i.maxLength = 20; i.placeholder = 'Prénom'; i.setAttribute('aria-label', 'Prénom');
-  f.append(i, b);
-  f.onsubmit = e => {
-    e.preventDefault();
-    const n = i.value.trim();
-    if (n) { if (!singers.includes(n)) singers.push(n); singer = n; save('singers', singers) }
-    draw();
-  };
-  $('singers').replaceChildren(f); i.focus();
+function addName(input) {
+  const n = input.value.trim();
+  input.value = '';
+  if (n && !singers.includes(n)) { singers.push(n); save('singers', singers); draw() }
+  return n;
 }
+$('addName').onsubmit = e => { e.preventDefault(); addName(e.target.querySelector('input')) };
+
+/* Fenêtre « Qui chante ? », séparée du choix de la chanson */
+let onPick = null;
+function askSinger(song, cb) {
+  onPick = cb;
+  $('sheetSong').textContent = song.title;
+  $('singers').replaceChildren(...['', ...singers].map(n => {
+    const b = el('button', '', n || 'Tout le monde');
+    b.onclick = () => pickSinger(n);
+    return b;
+  }));
+  $('sheet').showModal();
+}
+function pickSinger(n) { $('sheet').close(); onPick(n) }
+$('sheetName').onsubmit = e => { e.preventDefault(); const n = addName(e.target.querySelector('input')); if (n) pickSinger(n) };
+$('sheetClose').onclick = () => $('sheet').close();
+$('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close() };
 
 function add(s) {
-  queue.push({ id: s.id, title: s.title, channel: s.channel, singer });
-  toast('Ajouté pour ' + (singer || 'tout le monde'));
-  changed();
+  const put = who => {
+    queue.push({ id: s.id, title: s.title, channel: s.channel, singer: who });
+    toast('Ajouté pour ' + (who || 'tout le monde'));
+    changed();
+  };
+  singers.length ? askSinger(s, put) : put('');
 }
 function changed() { save('queue', queue); draw(); if (!current) cover() }
 
@@ -187,15 +233,55 @@ function show(t) {
     const on = b.dataset.tab === t;
     b.setAttribute('aria-selected', on); $(b.dataset.tab).hidden = !on;
   }
-  $('singerBox').hidden = t === 'queue';
 }
 for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { show(b.dataset.tab); scrollTo(0, 0) };
+
+/* ---- Idées par style : [titre, artiste]. Listes modifiables à volonté ---- */
+const IDEAS = {
+  'Variété française': [['Les Champs-Élysées', 'Joe Dassin'], ['Je te promets', 'Johnny Hallyday'], ['Pour que tu m’aimes encore', 'Céline Dion'], ['La Bohème', 'Charles Aznavour'], ['Je veux', 'Zaz'], ['Je vole', 'Louane'], ['Les Lacs du Connemara', 'Michel Sardou'], ['Il jouait du piano debout', 'France Gall'], ['Alexandrie Alexandra', 'Claude François'], ['La Vie en rose', 'Édith Piaf'], ['Derrière l’amour', 'Johnny Hallyday'], ['Mistral gagnant', 'Renaud'], ['Quand la musique est bonne', 'Jean-Jacques Goldman'], ['Dernière danse', 'Indila']],
+  'Pop': [['Shake It Off', 'Taylor Swift'], ['Rolling in the Deep', 'Adele'], ['Shape of You', 'Ed Sheeran'], ['Flowers', 'Miley Cyrus'], ['Firework', 'Katy Perry'], ['Uptown Funk', 'Bruno Mars'], ['Levitating', 'Dua Lipa'], ['Blinding Lights', 'The Weeknd'], ['Shallow', 'Lady Gaga et Bradley Cooper'], ['Umbrella', 'Rihanna'], ['As It Was', 'Harry Styles'], ['Bad Guy', 'Billie Eilish']],
+  'K-pop': [['Dynamite', 'BTS'], ['Butter', 'BTS'], ['How You Like That', 'BLACKPINK'], ['DDU-DU DDU-DU', 'BLACKPINK'], ['Golden', 'HUNTR/X'], ['APT.', 'ROSÉ et Bruno Mars'], ['What Is Love?', 'TWICE'], ['Super Shy', 'NewJeans'], ['LOVE DIVE', 'IVE'], ['Queencard', 'i-dle'], ['God’s Menu', 'Stray Kids'], ['Gangnam Style', 'PSY']],
+  'Dessins animés': [['Libérée, délivrée', 'La Reine des neiges'], ['Hakuna Matata', 'Le Roi lion'], ['Ce rêve bleu', 'Aladdin'], ['Le Bleu lumière', 'Vaiana'], ['Ne parlons pas de Bruno', 'Encanto'], ['Il en faut peu pour être heureux', 'Le Livre de la jungle'], ['Sous l’océan', 'La Petite Sirène'], ['Histoire éternelle', 'La Belle et la Bête'], ['Je suis ton ami', 'Toy Story'], ['Comme un homme', 'Mulan']],
+  'Années 80': [['Voyage voyage', 'Desireless'], ['Les Démons de minuit', 'Images'], ['Joe le taxi', 'Vanessa Paradis'], ['L’Aventurier', 'Indochine'], ['Marcia Baïla', 'Les Rita Mitsouko'], ['Take On Me', 'a-ha'], ['Girls Just Want to Have Fun', 'Cyndi Lauper'], ['Wake Me Up Before You Go-Go', 'Wham!'], ['Billie Jean', 'Michael Jackson'], ['Like a Prayer', 'Madonna'], ['Sweet Dreams', 'Eurythmics'], ['Femme libérée', 'Cookie Dingler']],
+  'Années 90-2000': [['Wannabe', 'Spice Girls'], ['I Want It That Way', 'Backstreet Boys'], ['Baby One More Time', 'Britney Spears'], ['Partir un jour', '2Be3'], ['Moi… Lolita', 'Alizée'], ['Tous les maux d’amour', 'Norma Ray'], ['Barbie Girl', 'Aqua'], ['My Heart Will Go On', 'Céline Dion'], ['Belle', 'Notre-Dame de Paris'], ['Les Rois du monde', 'Roméo et Juliette'], ['Ma philosophie', 'Amel Bent'], ['Crazy in Love', 'Beyoncé']],
+  'Rock': [['Bohemian Rhapsody', 'Queen'], ['We Will Rock You', 'Queen'], ['Allumer le feu', 'Johnny Hallyday'], ['J’ai demandé à la lune', 'Indochine'], ['Un autre monde', 'Téléphone'], ['Wonderwall', 'Oasis'], ['Zombie', 'The Cranberries'], ['Livin’ on a Prayer', 'Bon Jovi'], ['Highway to Hell', 'AC/DC'], ['Smells Like Teen Spirit', 'Nirvana'], ['Don’t Stop Believin’', 'Journey'], ['Seven Nation Army', 'The White Stripes']],
+  'Rap et urbain': [['Alors on danse', 'Stromae'], ['Papaoutai', 'Stromae'], ['Djadja', 'Aya Nakamura'], ['Sapés comme jamais', 'Gims'], ['Bella', 'Gims'], ['Désolé', 'Sexion d’Assaut'], ['La Tribu de Dana', 'Manau'], ['Je danse le Mia', 'IAM'], ['Basique', 'Orelsan'], ['La Quête', 'Orelsan'], ['Caroline', 'MC Solaar'], ['Balance ton quoi', 'Angèle']],
+  'Duos': [['Shallow', 'Lady Gaga et Bradley Cooper'], ['J’irai où tu iras', 'Céline Dion et Jean-Jacques Goldman'], ['Paroles, paroles', 'Dalida et Alain Delon'], ['Summer Nights', 'Grease'], ['You’re the One That I Want', 'Grease'], ['Vivo per lei', 'Andrea Bocelli et Hélène Ségara'], ['Confessions nocturnes', 'Diam’s et Vitaa'], ['Tout oublier', 'Angèle et Roméo Elvis'], ['Endless Love', 'Lionel Richie et Diana Ross'], ['Under Pressure', 'Queen et David Bowie']],
+  'Soirée': [['Dancing Queen', 'ABBA'], ['Mamma Mia', 'ABBA'], ['I Will Survive', 'Gloria Gaynor'], ['YMCA', 'Village People'], ['Sweet Caroline', 'Neil Diamond'], ['Magnolias for Ever', 'Claude François'], ['Laissez-moi danser', 'Dalida'], ['Macarena', 'Los del Río'], ['Born to Be Alive', 'Patrick Hernandez'], ['Happy', 'Pharrell Williams'], ['Final Countdown', 'Europe'], ['Alexandrie Alexandra', 'Claude François']],
+  'Noël': [['All I Want for Christmas Is You', 'Mariah Carey'], ['Last Christmas', 'Wham!'], ['Petit Papa Noël', 'Tino Rossi'], ['Vive le vent', 'Chant de Noël'], ['Jingle Bells', 'Chant de Noël'], ['Mon beau sapin', 'Chant de Noël'], ['Douce nuit', 'Chant de Noël'], ['Let It Snow', 'Dean Martin'], ['Feliz Navidad', 'José Feliciano'], ['Jingle Bell Rock', 'Bobby Helms'], ['Santa Claus Is Coming to Town', 'Chant de Noël']],
+};
+let style = '', surprise = [];
+function drawIdeas() {
+  const pick = n => {
+    style = n;
+    if (n === 'Surprise') {
+      const all = Object.values(IDEAS).flat();
+      for (let i = all.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]] }
+      surprise = all.filter((x, i) => all.findIndex(y => y[0] === x[0]) === i).slice(0, 8);
+    }
+    drawIdeas();
+  };
+  $('styles').replaceChildren(...['Surprise', ...Object.keys(IDEAS)].map(n => {
+    const b = el('button', '', n === 'Surprise' ? '🎲 Surprise' : n);
+    b.setAttribute('aria-pressed', n === style); b.onclick = () => pick(n);
+    return b;
+  }));
+  $('ideaList').replaceChildren(...(style === 'Surprise' ? surprise : IDEAS[style] || []).map(([t, a]) => {
+    const li = el('li'), b = el('button'), x = el('div', 'txt');
+    x.append(el('div', 't', t), el('div', 's', a)); b.append(x); li.append(b);
+    b.onclick = () => { $('q').value = t + ' ' + (a === 'Chant de Noël' ? '' : a); $('form').requestSubmit(); scrollTo(0, 0) };
+    return li;
+  }));
+}
+function showIdeas(on) { $('ideas').hidden = !on; $('back').hidden = on }
+$('back').onclick = () => { searchId++; results = []; $('q').value = ''; $('status').hidden = true; showIdeas(true); draw() };
 
 let searchId = 0;
 $('form').onsubmit = async e => {
   e.preventDefault();
   const q = $('q').value.trim();
   if (!q) return;
+  showIdeas(false);
   const mine = ++searchId;
   $('q').blur(); results = []; draw();
   $('status').hidden = false; $('status').textContent = 'Recherche…';
@@ -275,7 +361,7 @@ s.src = 'https://www.youtube.com/iframe_api';
 s.onerror = () => toast('Le lecteur YouTube n’a pas pu se charger');
 document.head.append(s);
 
-show('search'); draw(); cover();
+show('search'); draw(); drawIdeas(); cover();
 </script>
 </body>
 </html>

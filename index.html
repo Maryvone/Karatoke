@@ -52,7 +52,7 @@ main{max-width:760px;margin:auto;padding:14px 12px 90px}
 form{display:flex;gap:8px;margin:0 0 14px}
 input{flex:1;min-width:0;min-height:50px;border-radius:25px;border:0;background:#fff;color:var(--ink);padding:0 18px}
 input::placeholder{color:var(--ink);opacity:.72}
-#addName .main,#form .main{flex:none;width:50px;height:50px;border-radius:50%;padding:0;display:grid;place-items:center}
+#addName .main,#form .main,#codeForm .main{flex:none;width:50px;height:50px;border-radius:50%;padding:0;display:grid;place-items:center}
 #addName{margin-bottom:28px}
 #addName .main{background:var(--ink);color:#fff}
 .label{margin:0;text-align:center}
@@ -71,12 +71,18 @@ li img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;flex:non
 #ideaList button{width:100%;background:none;border-radius:0;text-align:left;padding:10px 2px;font-weight:500;display:flex;align-items:center;gap:10px}
 #ideaList button::after{content:"›";color:var(--sun);font-size:26px;line-height:1}
 #back{margin-bottom:8px}
-#people h2,#search h2{margin:4px 0 12px;font-size:25px;line-height:1.2}
+#people h2,#search h2,#family h2{margin:4px 0 12px;font-size:25px;line-height:1.2}
 #peopleList li{border:0;border-radius:27px;min-height:54px;padding:0 4px 0 20px;margin-bottom:8px;background:var(--c1);color:var(--ink)}
 #peopleList li:nth-child(3n+2){background:#fff}
 #peopleList li:nth-child(3n){background:var(--c2)}
 #peopleList .name{font-size:19px;font-weight:800;overflow-wrap:anywhere}
 #peopleList button{background:none}
+#family{margin-top:36px}
+#linked{display:flex;align-items:center;min-height:54px;border-radius:27px;background:#fff;color:var(--ink);padding:0 4px 0 20px}
+#codeShown{flex:1;min-width:0;font-size:19px;font-weight:800;overflow-wrap:anywhere}
+#unlink{background:none;font-size:20px;width:46px;padding:0}
+#syncState{margin:10px 0 0;font-size:14px}
+#syncState:empty{display:none}
 #toSongs{width:60px;height:60px;border-radius:50%;padding:0;margin:28px 0 0 auto;display:grid;place-items:center}
 .s.name{overflow:visible}
 .s.name button{background:var(--c1);color:var(--ink);min-height:44px;padding:0 14px;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -134,7 +140,18 @@ try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('kara
     </div>
   </section>
   <section id="queue" hidden><ul id="queueList"></ul></section>
-  <section id="favs" hidden><ul id="favList"></ul></section>
+  <section id="favs" hidden>
+    <ul id="favList"></ul>
+    <div id="family">
+      <h2>Code famille</h2>
+      <form id="codeForm">
+        <input id="code" minlength="8" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code famille, 8 caractères minimum" placeholder="8 caractères minimum">
+        <button class="main" aria-label="Valider le code"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19.5 7"/></svg></button>
+      </form>
+      <div id="linked" hidden><span id="codeShown"></span><button id="unlink" aria-label="Déconnecter ce téléphone">✕</button></div>
+      <p id="syncState" role="status"></p>
+    </div>
+  </section>
   <section id="people" hidden>
     <h2>Qui chante ce soir ?</h2>
     <form id="addName">
@@ -199,8 +216,10 @@ function row(song, sub, ...btns) {
 function favBtn(song) {
   const on = favs.some(f => f.id === song.id);
   const b = icon(on ? '★' : '☆', on ? 'Retirer des favoris' : 'Ajouter aux favoris', () => {
-    favs = on ? favs.filter(f => f.id !== song.id) : [{ id: song.id, title: song.title, channel: song.channel }, ...favs];
+    const f = { id: song.id, title: song.title, channel: song.channel, t: Date.now() };
+    favs = on ? favs.filter(x => x.id !== song.id) : [f, ...favs];
     save('favs', favs); draw();
+    record({ k: 'fav', ...f, del: on });
   }, 'fav');
   b.setAttribute('aria-pressed', on);
   return b;
@@ -230,7 +249,7 @@ function draw() {
   $('peopleList').replaceChildren(...singers.map(n => {
     const li = el('li');
     li.append(el('div', 'txt name', n), icon('✕', 'Enlever ' + n, () => {
-      singers = singers.filter(x => x !== n); save('singers', singers); draw();
+      singers = singers.filter(x => x !== n); save('singers', singers); draw(); record({ k: 'name', id: n, del: true });
     }));
     return li;
   }));
@@ -239,7 +258,7 @@ function draw() {
 function addName(input) {
   const n = input.value.trim();
   input.value = '';
-  if (n && !singers.includes(n)) { singers.push(n); save('singers', singers); draw() }
+  if (n && !singers.includes(n)) { singers.push(n); save('singers', singers); draw(); record({ k: 'name', id: n, t: Date.now() }) }
   return n;
 }
 $('addName').onsubmit = e => { e.preventDefault(); addName(e.target.querySelector('input')) };
@@ -270,6 +289,70 @@ function add(s) {
   singers.length ? askSinger(s, put) : put('');
 }
 function changed() { save('queue', queue); draw(); if (!current) cover() }
+
+/* ---- Sauvegarde en ligne ----
+   Tout reste aussi sur le téléphone. Hors ligne, les changements attendent dans « pending ». */
+let code = load('code', ''), pending = load('pending', []), syncing = false;
+function record(op) {
+  if (!code) return;
+  pending.push(op); save('pending', pending); sync();
+}
+const everything = () => [
+  ...favs.map((f, i) => ({ k: 'fav', id: f.id, title: f.title, channel: f.channel, t: f.t || Date.now() - i })),
+  ...singers.map((n, i) => ({ k: 'name', id: n, t: Date.now() + i })),
+];
+async function callSync(c, ops) {
+  const r = await fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c, ops }) });
+  const d = await r.json().catch(() => ({ error: 'La sauvegarde ne répond pas. Réessaie dans un instant.' }));
+  if (!r.ok) throw Object.assign(new Error(d.error), { said: true });
+  return d;
+}
+function adopt(d) {
+  favs = d.favs; singers = d.names;
+  save('favs', favs); save('singers', singers); draw();
+}
+async function sync() {
+  if (!code || syncing) return;
+  syncing = true;
+  const c = code, ops = pending.slice();
+  let again = false;
+  try {
+    let d = await callSync(c, ops);
+    // Base vide ou recréée : ce téléphone la remplit au lieu de perdre ses favoris
+    if (!d.existed) d = await callSync(c, everything());
+    if (c === code) {
+      pending = pending.slice(ops.length); save('pending', pending);
+      if (pending.length) again = true; else adopt(d);
+      $('syncState').textContent = '';
+    }
+  } catch (e) {
+    if (c === code) $('syncState').textContent = e.said ? e.message : 'Hors ligne : la sauvegarde se fera au retour du réseau.';
+  }
+  syncing = false;
+  if (again) sync();
+}
+function showCode() {
+  $('codeForm').hidden = !!code; $('linked').hidden = !code; $('codeShown').textContent = code;
+}
+$('codeForm').onsubmit = async e => {
+  e.preventDefault();
+  const c = $('code').value.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (c.length < 8) { $('syncState').textContent = 'Le code doit avoir au moins 8 caractères.'; return }
+  $('syncState').textContent = 'Connexion…';
+  try {
+    const d = await callSync(c, everything());
+    code = c; pending = []; save('code', code); save('pending', pending);
+    adopt(d); showCode(); $('code').value = ''; $('syncState').textContent = '';
+    toast(d.existed ? 'Code retrouvé, favoris récupérés' : 'Nouveau code créé, favoris sauvegardés');
+  } catch (err) { $('syncState').textContent = err.said ? err.message : 'Pas de connexion. Réessaie dans un instant.' }
+};
+$('unlink').onclick = () => {
+  code = ''; pending = []; save('code', code); save('pending', pending);
+  $('syncState').textContent = ''; showCode();
+};
+addEventListener('online', sync);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync() });
+try { navigator.storage?.persist?.() } catch {}
 
 /* ---- Thèmes ---- */
 const THEMES = { violet: 'Violet', fuchsia: 'Fuchsia', rouge: 'Rouge', bleu: 'Bleu' };
@@ -428,7 +511,7 @@ s.src = 'https://www.youtube.com/iframe_api';
 s.onerror = () => toast('Le lecteur YouTube n’a pas pu se charger');
 document.head.append(s);
 
-setTheme(document.documentElement.dataset.theme); show('people'); draw(); drawIdeas(); cover();
+setTheme(document.documentElement.dataset.theme); show('people'); draw(); drawIdeas(); cover(); showCode(); sync();
 </script>
 </body>
 </html>

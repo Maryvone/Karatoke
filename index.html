@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#12243a">
+<title>Karaoké</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<style>
+:root{--bg:#12243a;--card:#1c3350;--line:#31506f;--text:#f4f7fb;--soft:#b4c5d8;--sun:#ffd166;--coral:#ff7a59;--ink:#12243a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card);cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45}
+.main{background:var(--sun);color:var(--ink)}
+#top{position:sticky;top:0;z-index:5;background:var(--bg);max-width:760px;margin:auto}
+#stage{position:relative;aspect-ratio:16/9;background:#000;width:100%;max-height:52vh}
+#stage iframe,#player{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cover{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:16px;border-bottom:1px solid var(--line)}
+#who{font-size:clamp(26px,7vw,84px);font-weight:800;color:var(--sun);line-height:1.1}
+#what{font-size:clamp(16px,3vw,36px);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#stage:fullscreen{max-height:none;width:100vw;height:100vh;aspect-ratio:auto}
+#bar{display:flex;gap:8px;padding:10px 12px}
+#bar button{flex:1;padding:0 8px}
+nav{display:flex;border-bottom:1px solid var(--line);padding:0 12px}
+nav button{flex:1;background:none;border-radius:0;color:var(--soft);border-bottom:3px solid transparent;padding:0 4px}
+nav button[aria-selected=true]{color:var(--text);border-color:var(--sun)}
+main{max-width:760px;margin:auto;padding:14px 12px 90px}
+form{display:flex;gap:8px;margin:0 0 14px}
+input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+input::placeholder{color:var(--soft)}
+#singers{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+#singers button{border-radius:22px;border:1px solid var(--line)}
+#singers button[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+.label{color:var(--soft);margin:0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+li img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none;background:var(--card)}
+.txt{flex:1;min-width:0}
+.t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:15px}
+.s{color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{color:var(--sun);font-weight:700}
+.ic{width:44px;padding:0;flex:none;font-size:20px}
+.fav[aria-pressed=true]{color:var(--sun)}
+.msg{color:var(--soft);padding:18px 0;margin:0}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--text);color:var(--ink);padding:13px 16px;border-radius:12px;font-weight:600;z-index:9}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="stage">
+    <div id="player"></div>
+    <div id="cover"><div id="who"></div><div id="what"></div><button id="go" class="main"></button></div>
+  </div>
+  <div id="bar">
+    <button id="next">Passer</button>
+    <button id="full">Plein écran</button>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="search">Chercher</button>
+    <button role="tab" data-tab="queue">File</button>
+    <button role="tab" data-tab="favs">Favoris</button>
+  </nav>
+</div>
+<main>
+  <section id="singerBox">
+    <p class="label">Qui chante ?</p>
+    <div id="singers"></div>
+  </section>
+  <section id="search">
+    <form id="form">
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Titre, artiste ou lien YouTube" placeholder="Titre, artiste ou lien YouTube">
+      <button class="main">Chercher</button>
+    </form>
+    <p id="status" class="msg" role="status">Cherche une chanson, puis touche + pour l’ajouter à la file.</p>
+    <ul id="results"></ul>
+  </section>
+  <section id="queue" hidden><ul id="queueList"></ul></section>
+  <section id="favs" hidden><ul id="favList"></ul></section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('karaoke.' + k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem('karaoke.' + k, JSON.stringify(v)) } catch {} };
+
+let queue = load('queue', []), favs = load('favs', []), singers = load('singers', []);
+let singer = '', results = [], current = null, player = null, ready = false, timer = null, tab = 'search';
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function icon(txt, label, fn, cls = '') {
+  const b = el('button', 'ic ' + cls, txt);
+  b.setAttribute('aria-label', label);
+  b.onclick = fn;
+  return b;
+}
+let toastT;
+function toast(t) {
+  $('toast').textContent = t; $('toast').hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600);
+}
+
+/* ---- Listes ---- */
+function row(song, sub, ...btns) {
+  const li = el('li'), img = el('img'), txt = el('div', 'txt');
+  img.src = 'https://i.ytimg.com/vi/' + song.id + '/mqdefault.jpg'; img.alt = ''; img.loading = 'lazy';
+  txt.append(el('div', 't', song.title), sub);
+  li.append(img, txt, ...btns);
+  return li;
+}
+function favBtn(song) {
+  const on = favs.some(f => f.id === song.id);
+  const b = icon(on ? '★' : '☆', on ? 'Retirer des favoris' : 'Ajouter aux favoris', () => {
+    favs = on ? favs.filter(f => f.id !== song.id) : [{ id: song.id, title: song.title, channel: song.channel }, ...favs];
+    save('favs', favs); draw();
+  }, 'fav');
+  b.setAttribute('aria-pressed', on);
+  return b;
+}
+const songRow = s => row(s, el('div', 's', s.channel), favBtn(s), icon('+', 'Ajouter à la file', () => add(s), 'main'));
+
+function draw() {
+  $('results').replaceChildren(...results.map(songRow));
+  $('favList').replaceChildren(...(favs.length ? favs.map(songRow)
+    : [el('p', 'msg', 'Pas encore de favori. Touche l’étoile d’une chanson pour la garder ici.')]));
+  $('queueList').replaceChildren(...(queue.length ? queue.map((s, i) =>
+    row(s, el('div', 's name', s.singer || 'Tout le monde'),
+      icon('↑', 'Monter', () => { if (i) { [queue[i - 1], queue[i]] = [queue[i], queue[i - 1]]; changed() } }),
+      icon('✕', 'Retirer de la file', () => { queue.splice(i, 1); changed() })))
+    : [el('p', 'msg', 'La file est vide. Ajoute des chansons depuis Chercher ou Favoris.')]));
+  document.querySelector('[data-tab=queue]').textContent = queue.length ? `File (${queue.length})` : 'File';
+  $('next').disabled = !current && !queue.length;
+
+  const chips = ['', ...singers].map(n => {
+    const b = el('button', '', n || 'Tout le monde');
+    b.setAttribute('aria-pressed', n === singer);
+    b.onclick = () => {
+      if (n && n === singer && confirmRemove === n) {
+        singers = singers.filter(x => x !== n); singer = ''; confirmRemove = null; save('singers', singers);
+      } else if (n && n === singer) { confirmRemove = n; toast(`Touche encore ${n} pour l’enlever`) }
+      else { singer = n; confirmRemove = null }
+      draw();
+    };
+    return b;
+  });
+  const plus = el('button', '', '+ Prénom');
+  plus.onclick = addSinger;
+  $('singers').replaceChildren(...chips, plus);
+}
+let confirmRemove = null;
+
+function addSinger() {
+  const f = el('form'), i = el('input'), b = el('button', 'main', 'OK');
+  f.style.margin = 0; i.maxLength = 20; i.placeholder = 'Prénom'; i.setAttribute('aria-label', 'Prénom');
+  f.append(i, b);
+  f.onsubmit = e => {
+    e.preventDefault();
+    const n = i.value.trim();
+    if (n) { if (!singers.includes(n)) singers.push(n); singer = n; save('singers', singers) }
+    draw();
+  };
+  $('singers').replaceChildren(f); i.focus();
+}
+
+function add(s) {
+  queue.push({ id: s.id, title: s.title, channel: s.channel, singer });
+  toast('Ajouté pour ' + (singer || 'tout le monde'));
+  changed();
+}
+function changed() { save('queue', queue); draw(); if (!current) cover() }
+
+/* ---- Onglets et recherche ---- */
+function show(t) {
+  tab = t;
+  for (const b of document.querySelectorAll('[data-tab]')) {
+    const on = b.dataset.tab === t;
+    b.setAttribute('aria-selected', on); $(b.dataset.tab).hidden = !on;
+  }
+  $('singerBox').hidden = t === 'queue';
+}
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { show(b.dataset.tab); scrollTo(0, 0) };
+
+let searchId = 0;
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q) return;
+  const mine = ++searchId;
+  $('q').blur(); results = []; draw();
+  $('status').hidden = false; $('status').textContent = 'Recherche…';
+  let msg = '';
+  try {
+    const r = await fetch('/api/search?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if (mine !== searchId) return;
+    if (!r.ok) msg = d.error; else {
+      results = d.items;
+      if (!results.length) msg = 'Aucune version karaoké trouvée. Essaie avec le nom de l’artiste.';
+    }
+  } catch { if (mine !== searchId) return; msg = 'La recherche n’a pas abouti. Vérifie la connexion et réessaie.' }
+  $('status').textContent = msg; $('status').hidden = !msg;
+  draw();
+};
+
+/* ---- Lecture ---- */
+function cover(note, countdown) {
+  clearInterval(timer);
+  const n = queue[0];
+  $('cover').hidden = false;
+  $('go').hidden = !n;
+  if (!n) {
+    $('who').textContent = 'À vous de chanter';
+    $('what').textContent = note || 'Ajoute une première chanson';
+    return;
+  }
+  $('who').textContent = n.singer || 'Tout le monde';
+  $('what').textContent = (note ? note + ' À suivre : ' : '') + n.title;
+  $('go').textContent = 'Lancer';
+  if (countdown) {
+    let s = 8;
+    $('go').textContent = `Lancer (${s})`;
+    timer = setInterval(() => { if (--s <= 0) play(); else $('go').textContent = `Lancer (${s})` }, 1000);
+  }
+}
+function play() {
+  clearInterval(timer);
+  if (!ready) return toast('Le lecteur YouTube se charge, réessaie dans un instant');
+  if (!queue.length) return cover();
+  current = queue.shift(); save('queue', queue); draw();
+  $('cover').hidden = true;
+  player.loadVideoById(current.id);
+}
+function finish(note) {
+  if (!current) return;
+  current = null;
+  try { player.stopVideo() } catch {}
+  cover(note, true); draw();
+}
+$('go').onclick = play;
+$('next').onclick = () => {
+  if (current) return finish();
+  queue.shift(); changed();
+};
+$('full').onclick = async () => {
+  try {
+    await $('stage').requestFullscreen();
+    await screen.orientation.lock('landscape');
+  } catch { if (!document.fullscreenElement) toast('Plein écran indisponible sur ce navigateur') }
+};
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { playsinline: 1, rel: 0, fs: 0, origin: location.origin },
+    events: {
+      onReady: () => { ready = true },
+      onStateChange: e => { if (e.data === 0) finish() },
+      onError: () => finish('Cette vidéo ne peut pas être lue ici.'),
+    },
+  });
+};
+const s = document.createElement('script');
+s.src = 'https://www.youtube.com/iframe_api';
+s.onerror = () => toast('Le lecteur YouTube n’a pas pu se charger');
+document.head.append(s);
+
+show('search'); draw(); cover();
+</script>
+</body>
+</html>

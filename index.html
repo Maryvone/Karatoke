@@ -557,7 +557,7 @@ s.src = 'https://www.youtube.com/iframe_api';
 s.onerror = () => toast('Le lecteur YouTube n’a pas pu se charger');
 document.head.append(s);
 
-setTheme(document.documentElement.dataset.theme); show('people'); draw(); drawIdeas(); cover(); showCode(); sync();
+setTheme(document.documentElement.dataset.theme); show(singers.length ? 'search' : 'people'); draw(); drawIdeas(); cover(); showCode(); sync();
 </script>
 </body>
 </html>

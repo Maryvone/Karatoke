@@ -4,81 +4,113 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#12243a">
+<meta name="theme-color" content="#6200ee">
 <title>Karatoké</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Shrikhand&display=swap">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg">
 <style>
-:root{--bg:#12243a;--card:#1c3350;--line:#31506f;--text:#f4f7fb;--soft:#b4c5d8;--sun:#ffd166;--coral:#ff7a59;--ink:#12243a}
+:root{--text:#fff;--line:#ffffff59}
+:root,[data-theme=violet]{--bg:#6200ee;--card:#8433ff;--sun:#ffe600;--ink:#1f0057;--c1:#ff2e9f;--c2:#00e0ff;--b1:#b26bff;--b2:#ff2e9f}
+[data-theme=fuchsia]{--bg:#e0007a;--card:#b30062;--sun:#ffe600;--ink:#3d0026;--c1:#00e0ff;--c2:#ff8a00;--b1:#ff66b8;--b2:#7a00d9}
+[data-theme=rouge]{--bg:#e0001a;--card:#b00014;--sun:#ffe600;--ink:#42000a;--c1:#ff9500;--c2:#ff70c0;--b1:#ff5a3d;--b2:#8f0012}
+[data-theme=bleu]{--bg:#0033ff;--card:#2b57ff;--sun:#c8ff00;--ink:#000f5c;--c1:#ff2e9f;--c2:#00e0ff;--b1:#5c85ff;--b2:#ff2e9f}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.4 Figtree,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+h2,#who,.logo{font-family:Shrikhand,Georgia,serif;font-weight:400}
 button,input{font:inherit;color:inherit}
-button{border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card);cursor:pointer;font-weight:600}
-button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-button:disabled{opacity:.45}
+button{border:0;border-radius:26px;min-height:46px;padding:0 16px;background:var(--card);cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+button:disabled{opacity:.5}
 .main{background:var(--sun);color:var(--ink)}
 #top{position:sticky;top:0;z-index:5;background:var(--bg);max-width:760px;margin:auto}
 #stage{position:relative;aspect-ratio:16/9;background:#000;width:100%;max-height:52vh}
+#stage.idle{aspect-ratio:390/285}
 #stage iframe,#player{position:absolute;inset:0;width:100%;height:100%;border:0}
-#cover{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:16px;border-bottom:1px solid var(--line)}
-#who{font-size:clamp(26px,7vw,84px);font-weight:800;color:var(--sun);line-height:1.1}
-#what{font-size:clamp(16px,3vw,36px);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#cover{position:absolute;inset:0;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:16px}
+#cover>*{position:relative}
+#cover #art{position:absolute;inset:0;width:100%;height:100%}
+#stage:not(.idle) .deco,#stage:not(.idle) #art>path:nth-of-type(n+3){display:none}
+.logo{font-size:62px;fill:var(--sun);stroke:var(--ink);stroke-width:14px;stroke-linejoin:round;paint-order:stroke fill}
+#who{font-size:clamp(34px,9vw,110px);color:var(--sun);line-height:1.1;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;overflow-wrap:anywhere}
+.idle #who{position:absolute;opacity:0}
+#what{font-size:clamp(16px,3vw,36px);font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#what:empty{display:none}
+.idle #what{position:absolute;bottom:8px;background:var(--ink);border-radius:18px;padding:6px 14px;font-size:15px}
 #stage:fullscreen{max-height:none;width:100vw;height:100vh;aspect-ratio:auto}
 #bar{display:flex;gap:8px;padding:10px 12px}
 #bar button{flex:1;padding:0 8px}
-nav{display:flex;border-bottom:1px solid var(--line);padding:0 12px}
-nav button{flex:auto;font-size:15px;background:none;border-radius:0;color:var(--soft);border-bottom:3px solid transparent;padding:0 4px}
-nav button[aria-selected=true]{color:var(--text);border-color:var(--sun)}
+#bar #themeBtn{flex:none;width:46px;padding:0;display:grid;place-items:center}
+nav{display:flex;justify-content:space-between;padding:0 8px 4px}
+nav button{background:none;min-height:44px;padding:0 12px;font-size:15px}
+nav button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:800}
 main{max-width:760px;margin:auto;padding:14px 12px 90px}
 form{display:flex;gap:8px;margin:0 0 14px}
-input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
-input::placeholder{color:var(--soft)}
-#singers{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-#singers button{border-radius:24px;min-height:48px;padding:0 18px;border:1px solid var(--line)}
-#singers button:first-child{background:var(--coral);border-color:var(--coral);color:var(--ink)}
-dialog{position:fixed;inset:auto 0 0;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--text);padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
-dialog::backdrop{background:#000a}
-dialog h2{margin:0;font-size:22px}
-dialog p{margin:4px 0 0}
-#sheetClose{width:100%}
-.name button{background:none;color:inherit;padding:0;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.label{color:var(--soft);margin:0}
+input{flex:1;min-width:0;min-height:50px;border-radius:25px;border:0;background:#fff;color:var(--ink);padding:0 18px}
+input::placeholder{color:var(--ink);opacity:.72}
+#addName .main{background:var(--ink);color:#fff}
+.label{margin:0}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-li img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none;background:var(--card)}
+li img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;flex:none;background:var(--card)}
 .txt{flex:1;min-width:0}
-.t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:15px}
-.s{color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.name{color:var(--sun);font-weight:700}
-.ic{width:44px;padding:0;flex:none;font-size:20px}
+.t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:15px;font-weight:700}
+.s{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:46px;padding:0;flex:none;font-size:20px}
 .fav[aria-pressed=true]{color:var(--sun)}
-.msg{color:var(--soft);padding:18px 0;margin:0}
+.msg{padding:18px 0;margin:0}
 #styles{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
-#styles button{border-radius:22px;border:1px solid var(--line)}
-#styles button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+#styles button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
 #ideaList li{padding:0}
-#ideaList button{width:100%;background:none;border-radius:0;text-align:left;padding:10px 2px;font-weight:400;display:flex;align-items:center;gap:10px}
-#ideaList button::after{content:"›";color:var(--sun);font-size:24px;line-height:1}
+#ideaList button{width:100%;background:none;border-radius:0;text-align:left;padding:10px 2px;font-weight:500;display:flex;align-items:center;gap:10px}
+#ideaList button::after{content:"›";color:var(--sun);font-size:26px;line-height:1}
 #back{margin-bottom:8px}
-#toast{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--text);color:var(--ink);padding:13px 16px;border-radius:12px;font-weight:600;z-index:9}
+#people h2{margin:4px 0 12px;font-size:25px;line-height:1.2}
+#peopleList li{border:0;border-radius:27px;min-height:54px;padding:0 4px 0 20px;margin-bottom:8px;background:var(--c1);color:var(--ink)}
+#peopleList li:nth-child(3n+2){background:#fff}
+#peopleList li:nth-child(3n){background:var(--c2)}
+#peopleList .name{font:400 22px/1.2 Shrikhand,Georgia,serif;overflow-wrap:anywhere}
+#peopleList button{background:none}
+#toSongs{width:100%;min-height:56px;margin-top:12px;font-size:18px;font-weight:800}
+.s.name{overflow:visible}
+.s.name button{background:var(--c1);color:var(--ink);min-height:44px;padding:0 14px;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:#fff;color:var(--ink);padding:13px 18px;border-radius:24px;font-weight:700;z-index:9}
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:560px;margin:0 auto;border:0;border-radius:26px 26px 0 0;background:var(--ink);color:#fff;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0;font-size:25px}
+dialog p{margin:4px 0 0}
+#singers{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+#singers button{min-height:48px;padding:0 18px;background:var(--c1);color:var(--ink)}
+#singers button:first-child{background:#fff}
+#sheetClose{width:100%}
+#themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+#themes button{background:var(--bg);color:#fff;min-height:92px;border-radius:20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:12px 14px;border:4px solid transparent}
+#themes button[aria-pressed=true]{border-color:#fff}
+#themes i{display:inline-block;width:24px;height:24px;border-radius:50%;margin-right:6px}
+#themeClose{width:100%}
 </style>
+<script>
+try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('karaoke.theme'))||'violet'}catch{document.documentElement.dataset.theme='violet'}
+</script>
 </head>
 <body>
 <div id="top">
   <div id="stage">
     <div id="player"></div>
-    <div id="cover"><div id="who"></div><div id="what"></div><button id="go" class="main"></button></div>
+    <div id="cover"><svg id="art" aria-hidden="true" viewBox="0 0 390 285"><g class="deco"><path d="M195 0V20" stroke="#fff" stroke-width="5"/><g transform="translate(195 84)"><circle r="72" fill="#fff"/><circle r="64" style="fill:var(--c2)"/><path d="M-0.0 -64L-0.0 -64L-34.5 -52L-37.3 -52Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-0.0 -64L-0.0 -64L-26.4 -52L-34.5 -52Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-0.0 -64L-0.0 -64L-14.3 -52L-26.4 -52Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-0.0 -64L-0.0 -64L-0.0 -52L-14.3 -52Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-0.0 -64L0.0 -64L14.3 -52L-0.0 -52Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M0.0 -64L0.0 -64L26.4 -52L14.3 -52Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M0.0 -64L0.0 -64L34.5 -52L26.4 -52Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M0.0 -64L0.0 -64L37.3 -52L34.5 -52Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-37.3 -52L-34.5 -52L-48.9 -36L-52.9 -36Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-34.5 -52L-26.4 -52L-37.4 -36L-48.9 -36Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-26.4 -52L-14.3 -52L-20.2 -36L-37.4 -36Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-14.3 -52L-0.0 -52L-0.0 -36L-20.2 -36Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-0.0 -52L14.3 -52L20.2 -36L-0.0 -36Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M14.3 -52L26.4 -52L37.4 -36L20.2 -36Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M26.4 -52L34.5 -52L48.9 -36L37.4 -36Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M34.5 -52L37.3 -52L52.9 -36L48.9 -36Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M-52.9 -36L-48.9 -36L-56.7 -18L-61.4 -18Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M-48.9 -36L-37.4 -36L-43.4 -18L-56.7 -18Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-37.4 -36L-20.2 -36L-23.5 -18L-43.4 -18Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-20.2 -36L-0.0 -36L-0.0 -18L-23.5 -18Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-0.0 -36L20.2 -36L23.5 -18L-0.0 -18Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M20.2 -36L37.4 -36L43.4 -18L23.5 -18Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M37.4 -36L48.9 -36L56.7 -18L43.4 -18Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M48.9 -36L52.9 -36L61.4 -18L56.7 -18Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-61.4 -18L-56.7 -18L-59.1 0L-64.0 0Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-56.7 -18L-43.4 -18L-45.3 0L-59.1 0Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M-43.4 -18L-23.5 -18L-24.5 0L-45.3 0Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-23.5 -18L-0.0 -18L-0.0 0L-24.5 0Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-0.0 -18L23.5 -18L24.5 0L-0.0 0Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M23.5 -18L43.4 -18L45.3 0L24.5 0Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M43.4 -18L56.7 -18L59.1 0L45.3 0Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M56.7 -18L61.4 -18L64.0 0L59.1 0Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M-64.0 0L-59.1 0L-56.7 18L-61.4 18Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M-59.1 0L-45.3 0L-43.4 18L-56.7 18Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-45.3 0L-24.5 0L-23.5 18L-43.4 18Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M-24.5 0L-0.0 0L-0.0 18L-23.5 18Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-0.0 0L24.5 0L23.5 18L-0.0 18Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M24.5 0L45.3 0L43.4 18L23.5 18Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M45.3 0L59.1 0L56.7 18L43.4 18Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M59.1 0L64.0 0L61.4 18L56.7 18Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-61.4 18L-56.7 18L-48.9 36L-52.9 36Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-56.7 18L-43.4 18L-37.4 36L-48.9 36Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M-43.4 18L-23.5 18L-20.2 36L-37.4 36Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-23.5 18L-0.0 18L-0.0 36L-20.2 36Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M-0.0 18L23.5 18L20.2 36L-0.0 36Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M23.5 18L43.4 18L37.4 36L20.2 36Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M43.4 18L56.7 18L48.9 36L37.4 36Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M56.7 18L61.4 18L52.9 36L48.9 36Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-52.9 36L-48.9 36L-34.5 52L-37.3 52Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-48.9 36L-37.4 36L-26.4 52L-34.5 52Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-37.4 36L-20.2 36L-14.3 52L-26.4 52Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M-20.2 36L-0.0 36L-0.0 52L-14.3 52Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M-0.0 36L20.2 36L14.3 52L-0.0 52Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M20.2 36L37.4 36L26.4 52L14.3 52Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M37.4 36L48.9 36L34.5 52L26.4 52Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M48.9 36L52.9 36L37.3 52L34.5 52Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-37.3 52L-34.5 52L-0.0 64L-0.0 64Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-34.5 52L-26.4 52L-0.0 64L-0.0 64Z" stroke-width="1.5" style="fill:var(--c2);stroke:var(--bg)"/><path d="M-26.4 52L-14.3 52L-0.0 64L-0.0 64Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M-14.3 52L-0.0 52L-0.0 64L-0.0 64Z" stroke-width="1.5" style="fill:var(--b2);stroke:var(--bg)"/><path d="M-0.0 52L14.3 52L0.0 64L-0.0 64Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/><path d="M14.3 52L26.4 52L0.0 64L0.0 64Z" stroke-width="1.5" style="fill:var(--b1);stroke:var(--bg)"/><path d="M26.4 52L34.5 52L0.0 64L0.0 64Z" stroke-width="1.5" style="fill:var(--c1);stroke:var(--bg)"/><path d="M34.5 52L37.3 52L0.0 64L0.0 64Z" fill="#ffffff" stroke-width="1.5" style="stroke:var(--bg)"/></g><g transform="translate(78 226) rotate(-10)" stroke-linejoin="round" stroke-linecap="round"><path d="M-46 -14H46V-4C46 22 10 24 4 -2H-4C-10 24 -46 22 -46 -4Z" fill="#ffffff" stroke="#ffffff" stroke-width="14"/><path d="M-46 -14H46V-4C46 22 10 24 4 -2H-4C-10 24 -46 22 -46 -4Z" style="fill:var(--sun)"/><path d="M-36 -5L-28 10M12 -5L20 10" stroke="#fff" stroke-width="4"/></g><g transform="translate(320 216) rotate(14) scale(.8)" stroke-linejoin="round" stroke-linecap="round"><path d="M-24 -20A24 24 0 0 1 24 -20V8A24 24 0 0 1 -24 8ZM-5 30H5V54H20V62H-20V54H-5Z" fill="#ffffff" stroke="#ffffff" stroke-width="14"/><path d="M-24 -20A24 24 0 0 1 24 -20V8A24 24 0 0 1 -24 8ZM-5 30H5V54H20V62H-20V54H-5Z" style="fill:var(--c1)"/><path d="M-24 -14H24M-24 0H24M-12 -40V-14M0 -43V-14M12 -40V-14M-12 0V29M0 0V32M12 0V29" stroke-width="3.5" style="stroke:var(--ink)"/><path d="M-24 -20A24 24 0 0 1 24 -20V8A24 24 0 0 1 -24 8Z" fill="none" stroke-width="4" style="stroke:var(--ink)"/></g></g><path transform="translate(76 60) scale(1.1)" d="M0 -20C3 -6 6 -3 20 0C6 3 3 6 0 20C-3 6 -6 3 -20 0C-6 -3 -3 -6 0 -20Z" style="fill:var(--c1)"/><path transform="translate(320 54) scale(1.3)" d="M0 -20C3 -6 6 -3 20 0C6 3 3 6 0 20C-3 6 -6 3 -20 0C-6 -3 -3 -6 0 -20Z" fill="#fff"/><path transform="translate(110 112) scale(0.5)" d="M0 -20C3 -6 6 -3 20 0C6 3 3 6 0 20C-3 6 -6 3 -20 0C-6 -3 -3 -6 0 -20Z" fill="#fff"/><path transform="translate(290 112) scale(0.6)" d="M0 -20C3 -6 6 -3 20 0C6 3 3 6 0 20C-3 6 -6 3 -20 0C-6 -3 -3 -6 0 -20Z" style="fill:var(--sun)"/><path transform="translate(200 248) scale(0.7)" d="M0 -20C3 -6 6 -3 20 0C6 3 3 6 0 20C-3 6 -6 3 -20 0C-6 -3 -3 -6 0 -20Z" style="fill:var(--c1)"/><text class="deco logo" x="195" y="176" text-anchor="middle" transform="rotate(-5 195 156)">Karatoké</text></svg><div id="who"></div><div id="what"></div><button id="go" class="main"></button></div>
   </div>
   <div id="bar">
     <button id="next">Passer</button>
     <button id="full">Plein écran</button>
+    <button id="themeBtn" aria-label="Changer le thème"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M12 12V3A9 9 0 0 1 21 12Z" style="fill:var(--sun)"/><path d="M12 12H21A9 9 0 0 1 12 21Z" style="fill:var(--c1)"/><path d="M12 12V21A9 9 0 0 1 3 12Z" style="fill:var(--c2)"/><path d="M12 12H3A9 9 0 0 1 12 3Z" style="fill:var(--ink)"/></svg></button>
   </div>
   <nav role="tablist">
+    <button role="tab" data-tab="people">Chanteurs</button>
     <button role="tab" data-tab="search">Chansons</button>
     <button role="tab" data-tab="queue">File</button>
     <button role="tab" data-tab="favs">Favoris</button>
-    <button role="tab" data-tab="people">Chanteurs</button>
   </nav>
 </div>
 <main>
@@ -99,13 +131,20 @@ li img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none
   <section id="queue" hidden><ul id="queueList"></ul></section>
   <section id="favs" hidden><ul id="favList"></ul></section>
   <section id="people" hidden>
+    <h2>Qui chante ce soir ?</h2>
     <form id="addName">
       <input maxlength="20" autocomplete="off" aria-label="Prénom" placeholder="Ajouter un prénom">
       <button class="main">Ajouter</button>
     </form>
     <ul id="peopleList"></ul>
+    <button id="toSongs" class="main">Choisir les chansons</button>
   </section>
 </main>
+<dialog id="themeSheet" aria-labelledby="themeTitle">
+  <h2 id="themeTitle">Thème</h2>
+  <div id="themes"></div>
+  <button id="themeClose">Fermer</button>
+</dialog>
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <h2 id="sheetTitle">Qui chante ?</h2>
   <p id="sheetSong" class="s"></p>
@@ -124,7 +163,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem('karaoke.'
 const save = (k, v) => { try { localStorage.setItem('karaoke.' + k, JSON.stringify(v)) } catch {} };
 
 let queue = load('queue', []), favs = load('favs', []), singers = load('singers', []);
-let results = [], current = null, player = null, ready = false, timer = null, tab = 'search';
+let results = [], current = null, player = null, ready = false, timer = null, tab = 'people';
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -182,13 +221,14 @@ function draw() {
   document.querySelector('[data-tab=queue]').textContent = queue.length ? `File (${queue.length})` : 'File';
   $('next').disabled = !current && !queue.length;
 
-  $('peopleList').replaceChildren(...(singers.length ? singers.map(n => {
+  $('toSongs').textContent = singers.length ? 'Choisir les chansons' : 'Passer cette étape';
+  $('peopleList').replaceChildren(...singers.map(n => {
     const li = el('li');
     li.append(el('div', 'txt name', n), icon('✕', 'Enlever ' + n, () => {
       singers = singers.filter(x => x !== n); save('singers', singers); draw();
     }));
     return li;
-  }) : [el('p', 'msg', 'Ajoute les prénoms de ceux qui chantent. L’appli te demandera « Qui chante ? » à chaque chanson.')]));
+  }));
 }
 
 function addName(input) {
@@ -225,6 +265,24 @@ function add(s) {
   singers.length ? askSinger(s, put) : put('');
 }
 function changed() { save('queue', queue); draw(); if (!current) cover() }
+
+/* ---- Thèmes ---- */
+const THEMES = { violet: 'Violet', fuchsia: 'Fuchsia', rouge: 'Rouge', bleu: 'Bleu' };
+function setTheme(t) {
+  if (!THEMES[t]) t = 'violet';
+  document.documentElement.dataset.theme = t; save('theme', t);
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  $('themes').replaceChildren(...Object.entries(THEMES).map(([k, n]) => {
+    const b = el('button', '', n), dots = el('span');
+    for (const c of ['sun', 'c1', 'c2']) { const i = el('i'); i.style.background = `var(--${c})`; dots.append(i) }
+    b.append(dots); b.dataset.theme = k; b.setAttribute('aria-pressed', k === t);
+    b.onclick = () => { setTheme(k); $('themes').querySelector('[aria-pressed=true]').focus() };
+    return b;
+  }));
+}
+$('themeBtn').onclick = () => $('themeSheet').showModal();
+$('themeClose').onclick = () => $('themeSheet').close();
+$('themeSheet').onclick = e => { if (e.target === $('themeSheet')) $('themeSheet').close() };
 
 /* ---- Onglets et recherche ---- */
 function show(t) {
@@ -276,6 +334,8 @@ function drawIdeas() {
 function showIdeas(on) { $('ideas').hidden = !on; $('back').hidden = on }
 $('back').onclick = () => { searchId++; results = []; $('q').value = ''; $('status').hidden = true; showIdeas(true); draw() };
 
+$('toSongs').onclick = () => { show('search'); scrollTo(0, 0) };
+
 let searchId = 0;
 $('form').onsubmit = async e => {
   e.preventDefault();
@@ -304,10 +364,11 @@ function cover(note, countdown) {
   clearInterval(timer);
   const n = queue[0];
   $('cover').hidden = false;
+  $('stage').classList.toggle('idle', !n);
   $('go').hidden = !n;
   if (!n) {
     $('who').textContent = 'Karatoké';
-    $('what').textContent = note || 'Ajoute une première chanson';
+    $('what').textContent = note || '';
     return;
   }
   $('who').textContent = n.singer || 'Tout le monde';
@@ -325,6 +386,7 @@ function play() {
   if (!queue.length) return cover();
   current = queue.shift(); save('queue', queue); draw();
   $('cover').hidden = true;
+  $('stage').classList.remove('idle');
   player.loadVideoById(current.id);
 }
 function finish(note) {
@@ -361,7 +423,7 @@ s.src = 'https://www.youtube.com/iframe_api';
 s.onerror = () => toast('Le lecteur YouTube n’a pas pu se charger');
 document.head.append(s);
 
-show('search'); draw(); drawIdeas(); cover();
+setTheme(document.documentElement.dataset.theme); show('people'); draw(); drawIdeas(); cover();
 </script>
 </body>
 </html>
